@@ -643,9 +643,10 @@
                 this.renderRecipes();
                 this.renderUpgrades();
                 this.renderProductionLine();
+                this.renderOrders();
                 this.updateUI();
                 
-                this.generateOrder();
+                setTimeout(() => this.generateOrder(), 1000);
                 setInterval(() => this.generateOrder(), 8000);
                 
                 this.gameLoop();
@@ -921,7 +922,7 @@
                         ingredientsText += `${icons[res]}${amt} `;
                     }
                     
-                    const unlockedMachines = this.productionMachines.filter(m => m.unlocked && !m.producing);
+                    const unlockedMachines = this.productionMachines.filter(m => m.unlocked !== false && !m.producing);
                     const canProduceNow = recipe.unlocked && this.canProduce(recipe) && unlockedMachines.length > 0;
                     
                     card.innerHTML = `
@@ -947,7 +948,7 @@
                 const recipe = this.recipes.find(r => r.id === recipeId);
                 if (!recipe) return;
                 
-                const availableMachine = this.productionMachines.find(m => m.unlocked && !m.producing);
+                const availableMachine = this.productionMachines.find(m => m.unlocked !== false && !m.producing);
                 if (availableMachine) {
                     this.startProduction(recipeId, availableMachine.id);
                 }
@@ -1078,11 +1079,15 @@
             }
             
             update(deltaTime) {
+                let productionCompleted = false;
+                let orderExpired = false;
+                
                 this.productionMachines.forEach(machine => {
-                    if (machine.producing && machine.unlocked) {
+                    if (machine.producing && (machine.unlocked !== false)) {
                         const elapsed = Date.now() - machine.startTime;
                         if (elapsed >= machine.duration) {
                             this.completeProduction(machine);
+                            productionCompleted = true;
                         }
                     }
                 });
@@ -1094,8 +1099,7 @@
                         this.orders.splice(i, 1);
                         this.satisfaction = Math.max(0, this.satisfaction - 10);
                         this.showNotification(`订单超时！${order.customerName} 离开了...`);
-                        this.renderOrders();
-                        this.updateUI();
+                        orderExpired = true;
                     }
                 }
                 
@@ -1110,9 +1114,61 @@
                     }
                 }
                 
-                this.renderProductionLine();
-                this.renderOrders();
-                this.renderRecipes();
+                this.updateDynamicDisplays();
+                
+                if (orderExpired) {
+                    this.renderOrders();
+                    this.updateUI();
+                }
+            }
+            
+            updateDynamicDisplays() {
+                this.updateProductionLineProgress();
+                this.updateOrderTimers();
+            }
+            
+            updateProductionLineProgress() {
+                const machines = document.querySelectorAll('.production-machine');
+                machines.forEach((machineDiv, index) => {
+                    const machine = this.productionMachines[index];
+                    if (!machine) return;
+                    
+                    if (machine.producing && (machine.unlocked !== false)) {
+                        const progress = ((Date.now() - machine.startTime) / machine.duration) * 100;
+                        const progressBar = machineDiv.querySelector('.progress-bar');
+                        const statusText = machineDiv.querySelector('.machine-status');
+                        
+                        if (progressBar) {
+                            progressBar.style.width = `${Math.min(100, progress)}%`;
+                        }
+                        if (statusText) {
+                            statusText.textContent = `制作中... ${Math.min(100, Math.floor(progress))}%`;
+                        }
+                    }
+                });
+            }
+            
+            updateOrderTimers() {
+                const orderCards = document.querySelectorAll('.customer-order');
+                orderCards.forEach((card, index) => {
+                    const order = this.orders[index];
+                    if (!order) return;
+                    
+                    const elapsed = Date.now() - order.startTime;
+                    const remaining = Math.max(0, order.timeLimit - elapsed);
+                    const remainingSeconds = Math.ceil(remaining / 1000);
+                    
+                    const timerElement = card.querySelector('.order-timer');
+                    if (timerElement) {
+                        timerElement.textContent = `⏱️ 剩余: ${remainingSeconds}秒`;
+                    }
+                    
+                    if (remainingSeconds < 15) {
+                        card.style.borderLeft = '4px solid #ff6b6b';
+                    } else {
+                        card.style.borderLeft = '4px solid #90EE90';
+                    }
+                });
             }
             
             drawBackground() {
