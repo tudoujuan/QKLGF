@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>巧克力工坊</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #8B4513 0%, #D2691E 50%, #F4A460 100%);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            width: 1200px;
+            height: 800px;
+            margin: 20px auto;
+            position: relative;
+            border-radius: 20px;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        #gameCanvas {
+            display: block;
+            border-radius: 20px;
+        }
+        
+        .ui-panel {
+            position: absolute;
+            background: rgba(255, 248, 220, 0.95);
+            border: 3px solid #8B4513;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        #topBar {
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+        }
+        
+        .resource-display {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .resource-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.8);
+            padding: 8px 15px;
+            border-radius: 20px;
+            border: 2px solid #D2691E;
+        }
+        
+        .resource-icon {
+            font-size: 24px;
+        }
+        
+        .resource-value {
+            font-weight: bold;
+            color: #8B4513;
+            font-size: 18px;
+        }
+        
+        .money-display {
+            font-size: 28px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            background: linear-gradient(135deg, #8B4513, #A0522D);
+            padding: 10px 25px;
+            border-radius: 30px;
+            border: 3px solid #FFD700;
+        }
+        
+        #leftPanel {
+            top: 100px;
+            left: 10px;
+            width: 280px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        #rightPanel {
+            top: 100px;
+            right: 10px;
+            width: 280px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .panel-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #8B4513;
+            text-align: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px dashed #D2691E;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 12px 15px;
+            margin: 8px 0;
+            border: 3px solid #8B4513;
+            border-radius: 12px;
+            background: linear-gradient(180deg, #FFDAB9, #DEB887);
+            color: #8B4513;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-shadow: 1px 1px 1px rgba(255,255,255,0.5);
+        }
+        
+        .btn:hover {
+            background: linear-gradient(180deg, #FFE4B5, #F4A460);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        
+        .recipe-card {
+            background: rgba(255,255,255,0.9);
+            border: 2px solid #D2691E;
+            border-radius: 12px;
+            padding: 12px;
+            margin: 10px 0;
+        }
+        
+        .recipe-name {
+            font-size: 16px;
+            font-weight: bold;
+            color: #8B4513;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .recipe-ingredients {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        
+        .recipe-price {
+            color: #FFD700;
+            font-weight: bold;
+        }
+        
+        .customer-order {
+            background: linear-gradient(135deg, #FFF8DC, #FAEBD7);
+            border: 2px solid #8B4513;
+            border-radius: 12px;
+            padding: 12px;
+            margin: 10px 0;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .customer-name {
+            font-weight: bold;
+            color: #8B4513;
+            margin-bottom: 5px;
+        }
+        
+        .order-items {
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .order-total {
+            color: #FFD700;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+        
+        .order-timer {
+            font-size: 12px;
+            color: #ff6b6b;
+            margin-top: 5px;
+        }
+        
+        .upgrade-card {
+            background: linear-gradient(135deg, #E6E6FA, #DDA0DD);
+            border: 2px solid #9370DB;
+            border-radius: 12px;
+            padding: 12px;
+            margin: 10px 0;
+        }
+        
+        .upgrade-name {
+            font-weight: bold;
+            color: #6B238E;
+            margin-bottom: 5px;
+        }
+        
+        .upgrade-desc {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        
+        .upgrade-cost {
+            color: #FFD700;
+            font-weight: bold;
+        }
+        
+        .production-line {
+            position: absolute;
+            bottom: 10px;
+            left: 310px;
+            right: 310px;
+            height: 180px;
+            background: rgba(255, 248, 220, 0.95);
+            border: 3px solid #8B4513;
+            border-radius: 15px;
+            padding: 10px;
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+        }
+        
+        .production-machine {
+            min-width: 160px;
+            height: 160px;
+            background: linear-gradient(180deg, #FFE4B5, #DEB887);
+            border: 3px solid #8B4513;
+            border-radius: 15px;
+            padding: 10px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .machine-name {
+            font-weight: bold;
+            color: #8B4513;
+            margin-bottom: 5px;
+        }
+        
+        .machine-progress {
+            position: absolute;
+            bottom: 40px;
+            left: 10px;
+            right: 10px;
+            height: 20px;
+            background: #fff;
+            border: 2px solid #8B4513;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #8B4513, #D2691E);
+            transition: width 0.1s linear;
+        }
+        
+        .machine-status {
+            position: absolute;
+            bottom: 10px;
+            left: 0;
+            right: 0;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        #notification {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(139, 69, 19, 0.9);
+            color: #FFD700;
+            padding: 15px 30px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 16px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 100;
+        }
+        
+        .inventory-display {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px dashed #D2691E;
+        }
+        
+        .inventory-title {
+            font-weight: bold;
+            color: #8B4513;
+            margin-bottom: 10px;
+        }
+        
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+        }
+        
+        .inventory-item {
+            background: rgba(255,255,255,0.8);
+            border: 2px solid #D2691E;
+            border-radius: 8px;
+            padding: 8px;
+            text-align: center;
+            font-size: 12px;
+        }
+        
+        .inventory-count {
+            font-weight: bold;
+            color: #8B4513;
+        }
+        
+        .stats-display {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px dashed #D2691E;
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            font-size: 13px;
+        }
+        
+        .stat-label {
+            color: #666;
+        }
+        
+        .stat-value {
+            font-weight: bold;
+            color: #8B4513;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="1200" height="800"></canvas>
+        
+        <div id="notification"></div>
+        
+        <div id="topBar" class="ui-panel">
+            <div class="resource-display">
+                <div class="resource-item">
+                    <span class="resource-icon">🌰</span>
+                    <span class="resource-value" id="cocoaValue">100</span>
+                </div>
+                <div class="resource-item">
+                    <span class="resource-icon">🥛</span>
+                    <span class="resource-value" id="milkValue">50</span>
+                </div>
+                <div class="resource-item">
+                    <span class="resource-icon">🍬</span>
+                    <span class="resource-value" id="sugarValue">50</span>
+                </div>
+                <div class="resource-item">
+                    <span class="resource-icon">🥜</span>
+                    <span class="resource-value" id="nutsValue">20</span>
+                </div>
+            </div>
+            <div class="money-display">
+                💰 <span id="moneyValue">500</span> 金币
+            </div>
+        </div>
+        
+        <div id="leftPanel" class="ui-panel">
+            <div class="panel-title">🏭 原料采购</div>
+            <button class="btn" onclick="game.buyResource('cocoa', 10)">
+                🌰 购买可可豆 (10颗, 💰10)
+            </button>
+            <button class="btn" onclick="game.buyResource('milk', 5)">
+                🥛 购买牛奶 (5盒, 💰8)
+            </button>
+            <button class="btn" onclick="game.buyResource('sugar', 10)">
+                🍬 购买糖 (10份, 💰5)
+            </button>
+            <button class="btn" onclick="game.buyResource('nuts', 5)">
+                🥜 购买坚果 (5份, 💰12)
+            </button>
+            
+            <div class="panel-title">🍫 巧克力配方</div>
+            <div id="recipeList"></div>
+            
+            <div class="inventory-display">
+                <div class="inventory-title">📦 库存</div>
+                <div class="inventory-grid" id="inventoryGrid"></div>
+            </div>
+        </div>
+        
+        <div id="rightPanel" class="ui-panel">
+            <div class="panel-title">👥 顾客订单</div>
+            <div id="orderList"></div>
+            
+            <div class="stats-display">
+                <div class="panel-title">📊 店铺统计</div>
+                <div class="stat-item">
+                    <span class="stat-label">等级</span>
+                    <span class="stat-value" id="levelValue">1</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">经验</span>
+                    <span class="stat-value" id="expValue">0/100</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">今日销量</span>
+                    <span class="stat-value" id="salesValue">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">满意度</span>
+                    <span class="stat-value" id="satisfactionValue">100%</span>
+                </div>
+            </div>
+            
+            <div class="panel-title">🛠️ 店铺升级</div>
+            <div id="upgradeList"></div>
+        </div>
+        
+        <div class="production-line" id="productionLine">
+        </div>
+    </div>
+
+    <script>
+        class ChocolateShopGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                
+                this.resources = {
+                    cocoa: 100,
+                    milk: 50,
+                    sugar: 50,
+                    nuts: 20
+                };
+                
+                this.money = 500;
+                
+                this.inventory = {
+                    milkChocolate: 0,
+                    darkChocolate: 0,
+                    whiteChocolate: 0,
+                    nutChocolate: 0,
+                    truffle: 0,
+                    chocolateBar: 0
+                };
+                
+                this.recipes = [
+                    {
+                        id: 'milkChocolate',
+                        name: '牛奶巧克力',
+                        icon: '🍫',
+                        ingredients: { cocoa: 5, milk: 2, sugar: 3 },
+                        price: 25,
+                        productionTime: 5000,
+                        unlocked: true
+                    },
+                    {
+                        id: 'darkChocolate',
+                        name: '黑巧克力',
+                        icon: '🍫',
+                        ingredients: { cocoa: 8, sugar: 2 },
+                        price: 30,
+                        productionTime: 6000,
+                        unlocked: true
+                    },
+                    {
+                        id: 'whiteChocolate',
+                        name: '白巧克力',
+                        icon: '🍬',
+                        ingredients: { milk: 5, sugar: 4, cocoa: 2 },
+                        price: 28,
+                        productionTime: 5500,
+                        unlocked: true
+                    },
+                    {
+                        id: 'nutChocolate',
+                        name: '坚果巧克力',
+                        icon: '🥜',
+                        ingredients: { cocoa: 6, nuts: 3, sugar: 3, milk: 1 },
+                        price: 40,
+                        productionTime: 7000,
+                        unlocked: false,
+                        unlockLevel: 2
+                    },
+                    {
+                        id: 'truffle',
+                        name: '松露巧克力',
+                        icon: '💎',
+                        ingredients: { cocoa: 10, milk: 3, sugar: 5 },
+                        price: 60,
+                        productionTime: 10000,
+                        unlocked: false,
+                        unlockLevel: 3
+                    },
+                    {
+                        id: 'chocolateBar',
+                        name: '豪华巧克力礼盒',
+                        icon: '🎁',
+                        ingredients: { cocoa: 15, milk: 5, sugar: 8, nuts: 5 },
+                        price: 120,
+                        productionTime: 15000,
+                        unlocked: false,
+                        unlockLevel: 5
+                    }
+                ];
+                
+                this.productionMachines = [
+                    {
+                        id: 1,
+                        name: '搅拌机 1号',
+                        producing: false,
+                        currentRecipe: null,
+                        progress: 0,
+                        startTime: 0,
+                        duration: 0,
+                        unlocked: true
+                    },
+                    {
+                        id: 2,
+                        name: '搅拌机 2号',
+                        producing: false,
+                        currentRecipe: null,
+                        progress: 0,
+                        startTime: 0,
+                        duration: 0,
+                        unlocked: false
+                    },
+                    {
+                        id: 3,
+                        name: '专业制作机',
+                        producing: false,
+                        currentRecipe: null,
+                        progress: 0,
+                        startTime: 0,
+                        duration: 0,
+                        unlocked: false
+                    }
+                ];
+                
+                this.orders = [];
+                this.maxOrders = 3;
+                
+                this.upgrades = [
+                    {
+                        id: 'secondMachine',
+                        name: '购买第二台机器',
+                        description: '解锁第二台搅拌机，提高生产效率',
+                        cost: 500,
+                        purchased: false,
+                        effect: () => { this.productionMachines[1].unlocked = true; }
+                    },
+                    {
+                        id: 'thirdMachine',
+                        name: '购买专业制作机',
+                        description: '解锁专业制作机，生产速度+30%',
+                        cost: 1000,
+                        purchased: false,
+                        effect: () => { this.productionMachines[2].unlocked = true; this.productionSpeedBonus = 0.3; }
+                    },
+                    {
+                        id: 'moreOrders',
+                        name: '扩大顾客群',
+                        description: '同时处理的订单上限增加到5个',
+                        cost: 800,
+                        purchased: false,
+                        effect: () => { this.maxOrders = 5; }
+                    },
+                    {
+                        id: 'fasterProduction',
+                        name: '升级设备',
+                        description: '所有机器生产速度+20%',
+                        cost: 1200,
+                        purchased: false,
+                        effect: () => { this.productionSpeedBonus = (this.productionSpeedBonus || 0) + 0.2; }
+                    },
+                    {
+                        id: 'customerDisplay',
+                        name: '精美展示柜',
+                        description: '顾客愿意多支付10%的价格',
+                        cost: 1500,
+                        purchased: false,
+                        effect: () => { this.priceBonus = 0.1; }
+                    }
+                ];
+                
+                this.level = 1;
+                this.exp = 0;
+                this.expToNextLevel = 100;
+                this.dailySales = 0;
+                this.satisfaction = 100;
+                
+                this.productionSpeedBonus = 0;
+                this.priceBonus = 0;
+                
+                this.particles = [];
+                this.lastTime = 0;
+                
+                this.customerNames = ['小明', '小红', '阿华', '小美', '大伟', '小丽', '阿强', '小芳', '老板', '小朋友', '情侣', '上班族', '学生'];
+                
+                this.init();
+            }
+            
+            init() {
+                this.renderRecipes();
+                this.renderUpgrades();
+                this.renderProductionLine();
+                this.renderOrders();
+                this.updateUI();
+                
+                setTimeout(() => this.generateOrder(), 1000);
+                setInterval(() => this.generateOrder(), 8000);
+                
+                this.gameLoop();
+            }
+            
+            buyResource(resource, amount) {
+                const prices = {
+                    cocoa: 1,
+                    milk: 1.6,
+                    sugar: 0.5,
+                    nuts: 2.4
+                };
+                
+                const cost = Math.floor(prices[resource] * amount);
+                
+                if (this.money >= cost) {
+                    this.money -= cost;
+                    this.resources[resource] += amount;
+                    this.showNotification(`购买成功！获得 ${amount} 份${this.getResourceName(resource)}`);
+                    this.updateUI();
+                    this.addParticle('💰', this.canvas.width / 2, 200, '#FFD700');
+                } else {
+                    this.showNotification('金币不足！');
+                }
+            }
+            
+            getResourceName(resource) {
+                const names = {
+                    cocoa: '可可豆',
+                    milk: '牛奶',
+                    sugar: '糖',
+                    nuts: '坚果'
+                };
+                return names[resource];
+            }
+            
+            canProduce(recipe) {
+                for (let [resource, amount] of Object.entries(recipe.ingredients)) {
+                    if (this.resources[resource] < amount) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            
+            startProduction(recipeId, machineId) {
+                const recipe = this.recipes.find(r => r.id === recipeId);
+                const machine = this.productionMachines.find(m => m.id === machineId);
+                
+                if (!recipe || !machine) return;
+                if (!recipe.unlocked) {
+                    this.showNotification('需要更高等级才能制作这个配方！');
+                    return;
+                }
+                if (!machine.unlocked) {
+                    this.showNotification('该机器尚未解锁！');
+                    return;
+                }
+                if (machine.producing) {
+                    this.showNotification('机器正在生产中！');
+                    return;
+                }
+                if (!this.canProduce(recipe)) {
+                    this.showNotification('原料不足！');
+                    return;
+                }
+                
+                for (let [resource, amount] of Object.entries(recipe.ingredients)) {
+                    this.resources[resource] -= amount;
+                }
+                
+                machine.producing = true;
+                machine.currentRecipe = recipe;
+                machine.progress = 0;
+                machine.startTime = Date.now();
+                machine.duration = recipe.productionTime * (1 - this.productionSpeedBonus);
+                
+                this.showNotification(`开始制作 ${recipe.name}！`);
+                this.updateUI();
+                this.renderProductionLine();
+            }
+            
+            completeProduction(machine) {
+                const recipe = machine.currentRecipe;
+                this.inventory[recipe.id]++;
+                this.addExp(5);
+                
+                machine.producing = false;
+                machine.currentRecipe = null;
+                machine.progress = 0;
+                
+                this.showNotification(`${recipe.name} 制作完成！`);
+                this.addParticle(recipe.icon, 
+                    310 + (machine.id - 1) * 180 + 80, 
+                    this.canvas.height - 100, 
+                    '#8B4513');
+                this.updateUI();
+                this.renderProductionLine();
+            }
+            
+            generateOrder() {
+                if (this.orders.length >= this.maxOrders) return;
+                
+                const unlockedRecipes = this.recipes.filter(r => r.unlocked);
+                if (unlockedRecipes.length === 0) return;
+                
+                const numItems = Math.min(Math.floor(Math.random() * 3) + 1, Math.min(unlockedRecipes.length, 3));
+                const orderItems = [];
+                const usedRecipes = new Set();
+                
+                for (let i = 0; i < numItems; i++) {
+                    const recipe = unlockedRecipes[Math.floor(Math.random() * unlockedRecipes.length)];
+                    if (!usedRecipes.has(recipe.id)) {
+                        usedRecipes.add(recipe.id);
+                        const quantity = Math.floor(Math.random() * 2) + 1;
+                        orderItems.push({
+                            recipe: recipe,
+                            quantity: quantity
+                        });
+                    }
+                }
+                
+                if (orderItems.length === 0) return;
+                
+                let totalPrice = 0;
+                orderItems.forEach(item => {
+                    totalPrice += item.recipe.price * item.quantity;
+                });
+                totalPrice = Math.floor(totalPrice * (1 + this.priceBonus));
+                
+                const order = {
+                    id: Date.now(),
+                    customerName: this.customerNames[Math.floor(Math.random() * this.customerNames.length)],
+                    items: orderItems,
+                    totalPrice: totalPrice,
+                    timeLimit: 60000 + Math.random() * 30000,
+                    startTime: Date.now()
+                };
+                
+                this.orders.push(order);
+                this.renderOrders();
+                this.showNotification(`新订单！${order.customerName} 来点餐了！`);
+            }
+            
+            fulfillOrder(orderId) {
+                const orderIndex = this.orders.findIndex(o => o.id == orderId);
+                if (orderIndex === -1) return;
+                
+                const order = this.orders[orderIndex];
+                
+                for (let item of order.items) {
+                    if (this.inventory[item.recipe.id] < item.quantity) {
+                        this.showNotification(`库存不足！需要 ${item.quantity} 份 ${item.recipe.name}`);
+                        return;
+                    }
+                }
+                
+                for (let item of order.items) {
+                    this.inventory[item.recipe.id] -= item.quantity;
+                }
+                
+                this.money += order.totalPrice;
+                this.dailySales++;
+                this.addExp(10 + order.items.length * 5);
+                this.satisfaction = Math.min(100, this.satisfaction + 2);
+                
+                this.orders.splice(orderIndex, 1);
+                
+                this.showNotification(`订单完成！获得 💰${order.totalPrice}`);
+                this.addParticle('💰', this.canvas.width - 150, 300, '#FFD700');
+                this.updateUI();
+                this.renderOrders();
+            }
+            
+            cancelOrder(orderId) {
+                const orderIndex = this.orders.findIndex(o => o.id == orderId);
+                if (orderIndex === -1) return;
+                
+                this.orders.splice(orderIndex, 1);
+                this.satisfaction = Math.max(0, this.satisfaction - 5);
+                
+                this.showNotification('订单已取消，顾客满意度下降...');
+                this.updateUI();
+                this.renderOrders();
+            }
+            
+            addExp(amount) {
+                this.exp += amount;
+                
+                while (this.exp >= this.expToNextLevel) {
+                    this.exp -= this.expToNextLevel;
+                    this.level++;
+                    this.expToNextLevel = Math.floor(this.expToNextLevel * 1.5);
+                    
+                    this.recipes.forEach(recipe => {
+                        if (!recipe.unlocked && recipe.unlockLevel && this.level >= recipe.unlockLevel) {
+                            recipe.unlocked = true;
+                            this.showNotification(`🎉 解锁新配方：${recipe.name}！`);
+                        }
+                    });
+                    
+                    this.showNotification(`🎊 恭喜升级！现在是 ${this.level} 级！`);
+                }
+                
+                this.renderRecipes();
+            }
+            
+            purchaseUpgrade(upgradeId) {
+                const upgrade = this.upgrades.find(u => u.id === upgradeId);
+                if (!upgrade || upgrade.purchased) return;
+                
+                if (this.money >= upgrade.cost) {
+                    this.money -= upgrade.cost;
+                    upgrade.purchased = true;
+                    upgrade.effect();
+                    
+                    this.showNotification(`升级成功：${upgrade.name}！`);
+                    this.addParticle('✨', this.canvas.width - 150, 550, '#9370DB');
+                    this.updateUI();
+                    this.renderUpgrades();
+                    this.renderProductionLine();
+                } else {
+                    this.showNotification('金币不足！');
+                }
+            }
+            
+            showNotification(message) {
+                const notification = document.getElementById('notification');
+                notification.textContent = message;
+                notification.style.opacity = '1';
+                
+                setTimeout(() => {
+                    notification.style.opacity = '0';
+                }, 2000);
+            }
+            
+            addParticle(emoji, x, y, color) {
+                this.particles.push({
+                    emoji: emoji,
+                    x: x,
+                    y: y,
+                    vy: -2,
+                    life: 60,
+                    color: color
+                });
+            }
+            
+            updateUI() {
+                document.getElementById('cocoaValue').textContent = this.resources.cocoa;
+                document.getElementById('milkValue').textContent = this.resources.milk;
+                document.getElementById('sugarValue').textContent = this.resources.sugar;
+                document.getElementById('nutsValue').textContent = this.resources.nuts;
+                document.getElementById('moneyValue').textContent = this.money;
+                document.getElementById('levelValue').textContent = this.level;
+                document.getElementById('expValue').textContent = `${this.exp}/${this.expToNextLevel}`;
+                document.getElementById('salesValue').textContent = this.dailySales;
+                document.getElementById('satisfactionValue').textContent = `${this.satisfaction}%`;
+                
+                this.renderInventory();
+            }
+            
+            renderRecipes() {
+                const list = document.getElementById('recipeList');
+                list.innerHTML = '';
+                
+                this.recipes.forEach(recipe => {
+                    const card = document.createElement('div');
+                    card.className = 'recipe-card';
+                    
+                    let ingredientsText = '';
+                    for (let [res, amt] of Object.entries(recipe.ingredients)) {
+                        const icons = { cocoa: '🌰', milk: '🥛', sugar: '🍬', nuts: '🥜' };
+                        ingredientsText += `${icons[res]}${amt} `;
+                    }
+                    
+                    const unlockedMachines = this.productionMachines.filter(m => m.unlocked !== false && !m.producing);
+                    const canProduceNow = recipe.unlocked && this.canProduce(recipe) && unlockedMachines.length > 0;
+                    
+                    card.innerHTML = `
+                        <div class="recipe-name">
+                            <span>${recipe.icon}</span>
+                            <span>${recipe.name}</span>
+                            ${!recipe.unlocked ? `<span style="color:#999;font-size:12px;">(等级${recipe.unlockLevel}解锁)</span>` : ''}
+                        </div>
+                        <div class="recipe-ingredients">原料: ${ingredientsText}</div>
+                        <div class="recipe-price">💰 售价: ${recipe.price} 金币</div>
+                        <button class="btn" 
+                                onclick="game.selectRecipeForProduction('${recipe.id}')"
+                                ${!canProduceNow ? 'disabled' : ''}>
+                            ${!recipe.unlocked ? '🔒 未解锁' : !this.canProduce(recipe) ? '❌ 原料不足' : unlockedMachines.length === 0 ? '⏳ 机器繁忙' : '▶️ 开始制作'}
+                        </button>
+                    `;
+                    
+                    list.appendChild(card);
+                });
+            }
+            
+            selectRecipeForProduction(recipeId) {
+                const recipe = this.recipes.find(r => r.id === recipeId);
+                if (!recipe) return;
+                
+                const availableMachine = this.productionMachines.find(m => m.unlocked !== false && !m.producing);
+                if (availableMachine) {
+                    this.startProduction(recipeId, availableMachine.id);
+                }
+            }
+            
+            renderInventory() {
+                const grid = document.getElementById('inventoryGrid');
+                grid.innerHTML = '';
+                
+                const unlockedRecipes = this.recipes.filter(r => r.unlocked);
+                unlockedRecipes.forEach(recipe => {
+                    const count = this.inventory[recipe.id] || 0;
+                    const item = document.createElement('div');
+                    item.className = 'inventory-item';
+                    item.innerHTML = `
+                        <div style="font-size:20px;">${recipe.icon}</div>
+                        <div style="font-size:10px;color:#666;">${recipe.name}</div>
+                        <div class="inventory-count">x${count}</div>
+                    `;
+                    grid.appendChild(item);
+                });
+            }
+            
+            renderOrders() {
+                const list = document.getElementById('orderList');
+                list.innerHTML = '';
+                
+                if (this.orders.length === 0) {
+                    list.innerHTML = '<div style="text-align:center;color:#999;padding:20px;">暂无订单，等待顾客上门...</div>';
+                    return;
+                }
+                
+                this.orders.forEach(order => {
+                    const elapsed = Date.now() - order.startTime;
+                    const remaining = Math.max(0, order.timeLimit - elapsed);
+                    const remainingSeconds = Math.ceil(remaining / 1000);
+                    
+                    let canFulfill = true;
+                    let itemsText = '';
+                    order.items.forEach(item => {
+                        itemsText += `${item.recipe.icon} ${item.recipe.name} x${item.quantity}<br>`;
+                        if (this.inventory[item.recipe.id] < item.quantity) {
+                            canFulfill = false;
+                        }
+                    });
+                    
+                    const orderCard = document.createElement('div');
+                    orderCard.className = 'customer-order';
+                    orderCard.style.borderLeft = remainingSeconds < 15 ? '4px solid #ff6b6b' : '4px solid #90EE90';
+                    
+                    orderCard.innerHTML = `
+                        <div class="customer-name">👤 ${order.customerName}</div>
+                        <div class="order-items">${itemsText}</div>
+                        <div class="order-total">💰 总价: ${order.totalPrice} 金币</div>
+                        <div class="order-timer">⏱️ 剩余: ${remainingSeconds}秒</div>
+                        <button class="btn" onclick="game.fulfillOrder('${order.id}')" ${!canFulfill ? 'disabled' : ''}>
+                            ${canFulfill ? '✅ 完成订单' : '❌ 库存不足'}
+                        </button>
+                        <button class="btn" onclick="game.cancelOrder('${order.id}')" style="background:#ffcccc;">
+                            ❌ 取消订单
+                        </button>
+                    `;
+                    
+                    list.appendChild(orderCard);
+                });
+            }
+            
+            renderUpgrades() {
+                const list = document.getElementById('upgradeList');
+                list.innerHTML = '';
+                
+                this.upgrades.forEach(upgrade => {
+                    if (upgrade.purchased) return;
+                    
+                    const card = document.createElement('div');
+                    card.className = 'upgrade-card';
+                    card.innerHTML = `
+                        <div class="upgrade-name">🛠️ ${upgrade.name}</div>
+                        <div class="upgrade-desc">${upgrade.description}</div>
+                        <div class="upgrade-cost">💰 费用: ${upgrade.cost} 金币</div>
+                        <button class="btn" onclick="game.purchaseUpgrade('${upgrade.id}')" ${this.money < upgrade.cost ? 'disabled' : ''}>
+                            ${this.money >= upgrade.cost ? '💎 购买升级' : '💰 金币不足'}
+                        </button>
+                    `;
+                    list.appendChild(card);
+                });
+                
+                if (list.innerHTML === '') {
+                    list.innerHTML = '<div style="text-align:center;color:#999;padding:20px;">恭喜！所有升级已完成！</div>';
+                }
+            }
+            
+            renderProductionLine() {
+                const line = document.getElementById('productionLine');
+                line.innerHTML = '';
+                
+                this.productionMachines.forEach((machine, index) => {
+                    const machineDiv = document.createElement('div');
+                    machineDiv.className = 'production-machine';
+                    
+                    if (!machine.unlocked) {
+                        machineDiv.style.opacity = '0.5';
+                        machineDiv.innerHTML = `
+                            <div class="machine-name">🔒 ${machine.name}</div>
+                            <div style="font-size:12px;color:#999;margin-top:50px;">需要购买升级解锁</div>
+                        `;
+                    } else if (machine.producing) {
+                        const progress = ((Date.now() - machine.startTime) / machine.duration) * 100;
+                        machineDiv.innerHTML = `
+                            <div class="machine-name">⚙️ ${machine.name}</div>
+                            <div style="font-size:30px;margin-top:20px;">${machine.currentRecipe.icon}</div>
+                            <div style="font-size:12px;margin-top:5px;">${machine.currentRecipe.name}</div>
+                            <div class="machine-progress">
+                                <div class="progress-bar" style="width:${Math.min(100, progress)}%"></div>
+                            </div>
+                            <div class="machine-status">制作中... ${Math.min(100, Math.floor(progress))}%</div>
+                        `;
+                    } else {
+                        machineDiv.innerHTML = `
+                            <div class="machine-name">✅ ${machine.name}</div>
+                            <div style="font-size:40px;margin-top:40px;">🍫</div>
+                            <div class="machine-status">空闲中 - 选择配方开始生产</div>
+                        `;
+                    }
+                    
+                    line.appendChild(machineDiv);
+                });
+            }
+            
+            update(deltaTime) {
+                let productionCompleted = false;
+                let orderExpired = false;
+                
+                this.productionMachines.forEach(machine => {
+                    if (machine.producing && (machine.unlocked !== false)) {
+                        const elapsed = Date.now() - machine.startTime;
+                        if (elapsed >= machine.duration) {
+                            this.completeProduction(machine);
+                            productionCompleted = true;
+                        }
+                    }
+                });
+                
+                for (let i = this.orders.length - 1; i >= 0; i--) {
+                    const order = this.orders[i];
+                    const elapsed = Date.now() - order.startTime;
+                    if (elapsed >= order.timeLimit) {
+                        this.orders.splice(i, 1);
+                        this.satisfaction = Math.max(0, this.satisfaction - 10);
+                        this.showNotification(`订单超时！${order.customerName} 离开了...`);
+                        orderExpired = true;
+                    }
+                }
+                
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.y += p.vy;
+                    p.vy -= 0.05;
+                    p.life--;
+                    
+                    if (p.life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+                
+                this.updateDynamicDisplays();
+                
+                if (orderExpired) {
+                    this.renderOrders();
+                    this.updateUI();
+                }
+            }
+            
+            updateDynamicDisplays() {
+                this.updateProductionLineProgress();
+                this.updateOrderTimers();
+            }
+            
+            updateProductionLineProgress() {
+                const machines = document.querySelectorAll('.production-machine');
+                machines.forEach((machineDiv, index) => {
+                    const machine = this.productionMachines[index];
+                    if (!machine) return;
+                    
+                    if (machine.producing && (machine.unlocked !== false)) {
+                        const progress = ((Date.now() - machine.startTime) / machine.duration) * 100;
+                        const progressBar = machineDiv.querySelector('.progress-bar');
+                        const statusText = machineDiv.querySelector('.machine-status');
+                        
+                        if (progressBar) {
+                            progressBar.style.width = `${Math.min(100, progress)}%`;
+                        }
+                        if (statusText) {
+                            statusText.textContent = `制作中... ${Math.min(100, Math.floor(progress))}%`;
+                        }
+                    }
+                });
+            }
+            
+            updateOrderTimers() {
+                const orderCards = document.querySelectorAll('.customer-order');
+                orderCards.forEach((card, index) => {
+                    const order = this.orders[index];
+                    if (!order) return;
+                    
+                    const elapsed = Date.now() - order.startTime;
+                    const remaining = Math.max(0, order.timeLimit - elapsed);
+                    const remainingSeconds = Math.ceil(remaining / 1000);
+                    
+                    const timerElement = card.querySelector('.order-timer');
+                    if (timerElement) {
+                        timerElement.textContent = `⏱️ 剩余: ${remainingSeconds}秒`;
+                    }
+                    
+                    if (remainingSeconds < 15) {
+                        card.style.borderLeft = '4px solid #ff6b6b';
+                    } else {
+                        card.style.borderLeft = '4px solid #90EE90';
+                    }
+                });
+            }
+            
+            drawBackground() {
+                const gradient = this.ctx.createLinearGradient(0, 0, 0, this.canvas.height);
+                gradient.addColorStop(0, '#F5DEB3');
+                gradient.addColorStop(0.5, '#DEB887');
+                gradient.addColorStop(1, '#D2691E');
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                this.ctx.fillStyle = 'rgba(139, 69, 19, 0.3)';
+                for (let i = 0; i < 50; i++) {
+                    const x = (i * 137) % this.canvas.width;
+                    const y = (i * 89) % this.canvas.height;
+                    this.ctx.beginPath();
+                    this.ctx.arc(x, y, 3, 0, Math.PI * 2);
+                    this.ctx.fill();
+                }
+                
+                this.drawShopScene();
+            }
+            
+            drawShopScene() {
+                this.ctx.save();
+                
+                this.ctx.fillStyle = '#8B4513';
+                this.ctx.fillRect(300, 120, 600, 450);
+                
+                this.ctx.strokeStyle = '#654321';
+                this.ctx.lineWidth = 8;
+                this.ctx.strokeRect(300, 120, 600, 450);
+                
+                this.ctx.fillStyle = '#FFD700';
+                this.ctx.font = 'bold 36px Microsoft YaHei';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText('🏪 巧克力工坊', 600, 170);
+                this.ctx.fillStyle = '#8B4513';
+                this.ctx.font = 'bold 28px Microsoft YaHei';
+                this.ctx.fillText('Chocolate Shop', 600, 205);
+                
+                this.ctx.fillStyle = 'rgba(135, 206, 250, 0.6)';
+                this.ctx.fillRect(330, 240, 120, 150);
+                this.ctx.fillRect(540, 240, 120, 150);
+                this.ctx.fillRect(750, 240, 120, 150);
+                
+                this.ctx.strokeStyle = '#8B4513';
+                this.ctx.lineWidth = 4;
+                this.ctx.strokeRect(330, 240, 120, 150);
+                this.ctx.strokeRect(540, 240, 120, 150);
+                this.ctx.strokeRect(750, 240, 120, 150);
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(390, 240);
+                this.ctx.lineTo(390, 390);
+                this.ctx.moveTo(330, 315);
+                this.ctx.lineTo(450, 315);
+                this.ctx.stroke();
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(600, 240);
+                this.ctx.lineTo(600, 390);
+                this.ctx.moveTo(540, 315);
+                this.ctx.lineTo(660, 315);
+                this.ctx.stroke();
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(810, 240);
+                this.ctx.lineTo(810, 390);
+                this.ctx.moveTo(750, 315);
+                this.ctx.lineTo(870, 315);
+                this.ctx.stroke();
+                
+                this.ctx.fillStyle = '#D2691E';
+                this.ctx.fillRect(560, 420, 80, 150);
+                this.ctx.strokeStyle = '#8B4513';
+                this.ctx.lineWidth = 3;
+                this.ctx.strokeRect(560, 420, 80, 150);
+                
+                this.ctx.beginPath();
+                this.ctx.arc(625, 495, 5, 0, Math.PI * 2);
+                this.ctx.fillStyle = '#FFD700';
+                this.ctx.fill();
+                
+                this.ctx.font = '30px Arial';
+                this.ctx.fillText('🍫', 360, 340);
+                this.ctx.fillText('🍬', 570, 340);
+                this.ctx.fillText('🎁', 780, 340);
+                
+                this.ctx.font = '40px Arial';
+                if (this.orders.length > 0) {
+                    this.ctx.fillText('👨‍🦰', 450, 550);
+                }
+                if (this.orders.length > 1) {
+                    this.ctx.fillText('👩‍🦳', 700, 550);
+                }
+                
+                this.ctx.restore();
+            }
+            
+            drawParticles() {
+                this.ctx.save();
+                this.particles.forEach(p => {
+                    this.ctx.globalAlpha = p.life / 60;
+                    this.ctx.font = '24px Arial';
+                    this.ctx.textAlign = 'center';
+                    this.ctx.fillText(p.emoji, p.x, p.y);
+                });
+                this.ctx.restore();
+            }
+            
+            render() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.drawBackground();
+                this.drawParticles();
+            }
+            
+            gameLoop(currentTime = 0) {
+                const deltaTime = currentTime - this.lastTime;
+                this.lastTime = currentTime;
+                
+                this.update(deltaTime);
+                this.render();
+                
+                requestAnimationFrame((time) => this.gameLoop(time));
+            }
+        }
+        
+        const game = new ChocolateShopGame();
+    </script>
+</body>
+</html>
