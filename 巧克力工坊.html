@@ -551,7 +551,8 @@
                         currentRecipe: null,
                         progress: 0,
                         startTime: 0,
-                        duration: 0
+                        duration: 0,
+                        unlocked: true
                     },
                     {
                         id: 2,
@@ -699,6 +700,10 @@
                     this.showNotification('需要更高等级才能制作这个配方！');
                     return;
                 }
+                if (!machine.unlocked) {
+                    this.showNotification('该机器尚未解锁！');
+                    return;
+                }
                 if (machine.producing) {
                     this.showNotification('机器正在生产中！');
                     return;
@@ -786,7 +791,7 @@
             }
             
             fulfillOrder(orderId) {
-                const orderIndex = this.orders.findIndex(o => o.id === orderId);
+                const orderIndex = this.orders.findIndex(o => o.id == orderId);
                 if (orderIndex === -1) return;
                 
                 const order = this.orders[orderIndex];
@@ -816,7 +821,7 @@
             }
             
             cancelOrder(orderId) {
-                const orderIndex = this.orders.findIndex(o => o.id === orderId);
+                const orderIndex = this.orders.findIndex(o => o.id == orderId);
                 if (orderIndex === -1) return;
                 
                 this.orders.splice(orderIndex, 1);
@@ -998,10 +1003,10 @@
                         <div class="order-items">${itemsText}</div>
                         <div class="order-total">💰 总价: ${order.totalPrice} 金币</div>
                         <div class="order-timer">⏱️ 剩余: ${remainingSeconds}秒</div>
-                        <button class="btn" onclick="game.fulfillOrder(${order.id})" ${!canFulfill ? 'disabled' : ''}>
+                        <button class="btn" onclick="game.fulfillOrder('${order.id}')" ${!canFulfill ? 'disabled' : ''}>
                             ${canFulfill ? '✅ 完成订单' : '❌ 库存不足'}
                         </button>
-                        <button class="btn" onclick="game.cancelOrder(${order.id})" style="background:#ffcccc;">
+                        <button class="btn" onclick="game.cancelOrder('${order.id}')" style="background:#ffcccc;">
                             ❌ 取消订单
                         </button>
                     `;
